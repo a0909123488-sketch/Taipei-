@@ -13,3 +13,5 @@ data/processed/*
 outputs/*
 !outputs/.gitkeep
 .DS_Store
+
+.streamlit/secrets.toml
