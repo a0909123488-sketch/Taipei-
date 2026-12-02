@@ -53,6 +53,7 @@ class SimulationResult:
     candidate_labels: list[str]
     candidate_shares: list[float]
     frames: list[dict]
+    event_order: np.ndarray
 
 
 def _largest_remainder(values: np.ndarray, n: int) -> np.ndarray:
@@ -193,6 +194,7 @@ def simulate(
         candidate_labels=candidate_labels,
         candidate_shares=shares.tolist(),
         frames=frames,
+        event_order=voter_indices.copy(),
     )
 
 
