@@ -177,6 +177,8 @@ def simulate(
         raise ValueError("turnout_rate must be between 0 and 1")
     if len(candidate_labels) != len(candidate_shares) or not candidate_labels:
         raise ValueError("candidate labels and shares must have equal non-zero length")
+    if any(not label.strip() for label in candidate_labels) or len(set(candidate_labels)) != len(candidate_labels):
+        raise ValueError("candidate labels must be non-empty and unique")
     shares = np.asarray(candidate_shares, dtype=np.float64)
     if np.any(shares < 0) or not np.isclose(shares.sum(), 1.0, atol=1e-6):
         raise ValueError("candidate shares must be non-negative and sum to 1")
