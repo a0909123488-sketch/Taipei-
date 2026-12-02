@@ -32,6 +32,24 @@ AGE_GENDER = pd.DataFrame([
 
 OFFICIAL_ELECTORS = 2_031_431
 
+# CEC 2026 Taipei City mayor-election electorate by district and sex.
+# District totals and sex margins are official; district-age-sex joint cells
+# are estimated by applying the citywide age distribution within each sex.
+DISTRICT_GENDER = [
+    ("松山區", 69074, 83491),
+    ("信義區", 79109, 92619),
+    ("大安區", 102083, 125193),
+    ("中山區", 80543, 99421),
+    ("中正區", 52767, 61937),
+    ("大同區", 45970, 51922),
+    ("萬華區", 70163, 77095),
+    ("文山區", 98511, 113239),
+    ("南港區", 44859, 49845),
+    ("內湖區", 101728, 117733),
+    ("士林區", 102369, 114926),
+    ("北投區", 91639, 105195),
+]
+
 
 @dataclass
 class AgentPopulation:
@@ -70,48 +88,67 @@ def generate_population(
     seed: int = 42,
     district_weights: list[float] | None = None,
 ) -> AgentPopulation:
-    """Create synthetic agents using official citywide age/sex margins.
+    """Use official district × sex margins and estimate district-age-sex cells.
 
-    District weights default to equal shares because the citywide CEC age/sex
-    table does not provide a district × age × sex cross-tab. Users can supply
-    official district electorate weights to replace this explicit assumption.
+    Official district electorate and district sex counts are used exactly.
+    Within each sex, citywide age proportions are applied to every district.
     """
     if n_agents < 1:
         raise ValueError("n_agents must be positive")
     rng = np.random.default_rng(seed)
-
-    age_values: list[str] = []
-    gender_values: list[str] = []
-    counts: list[int] = []
-    for row in AGE_GENDER.itertuples(index=False):
-        for gender, count in (("男", row.male), ("女", row.female)):
-            age_values.append(row.age_group)
-            gender_values.append(gender)
-            counts.append(int(count))
-
-    allocations = _largest_remainder(np.asarray(counts, dtype=np.float64), n_agents)
-    age = np.concatenate([
-        np.repeat(age_values[i], int(k)) for i, k in enumerate(allocations) if k
-    ])
-    gender = np.concatenate([
-        np.repeat(gender_values[i], int(k)) for i, k in enumerate(allocations) if k
-    ])
+    city_gender_totals = {
+        "男": int(AGE_GENDER["male"].sum()),
+        "女": int(AGE_GENDER["female"].sum()),
+    }
 
     if district_weights is None:
-        district_weights = [1.0] * len(DISTRICTS)
-    weights = np.asarray(district_weights, dtype=np.float64)
-    if len(weights) != len(DISTRICTS) or np.any(weights < 0) or weights.sum() <= 0:
-        raise ValueError("district_weights must contain 12 non-negative values with positive sum")
-    district_counts = _largest_remainder(weights, n_agents)
-    district = np.concatenate([
-        np.repeat(i, int(k)) for i, k in enumerate(district_counts) if k
-    ])
+        district_male = np.asarray([row[1] for row in DISTRICT_GENDER], dtype=float)
+        district_female = np.asarray([row[2] for row in DISTRICT_GENDER], dtype=float)
+    else:
+        weights = np.asarray(district_weights, dtype=np.float64)
+        if len(weights) != len(DISTRICTS) or np.any(weights < 0) or weights.sum() <= 0:
+            raise ValueError("district_weights must contain 12 non-negative values with positive sum")
+        totals = weights / weights.sum() * OFFICIAL_ELECTORS
+        male_share = np.asarray([
+            row[1] / (row[1] + row[2]) for row in DISTRICT_GENDER
+        ])
+        district_male = totals * male_share
+        district_female = totals - district_male
 
+    strata: list[tuple[int, str, str, float]] = []
+    for district_idx in range(len(DISTRICTS)):
+        for gender, district_gender_total, source_col in (
+            ("男", district_male[district_idx], "male"),
+            ("女", district_female[district_idx], "female"),
+        ):
+            denominator = city_gender_totals[gender]
+            for age_row in AGE_GENDER.itertuples(index=False):
+                city_age_gender = float(getattr(age_row, source_col))
+                estimated_cell = district_gender_total * city_age_gender / denominator
+                if estimated_cell > 0:
+                    strata.append((district_idx, age_row.age_group, gender, estimated_cell))
+
+    cell_populations = np.asarray([row[3] for row in strata], dtype=np.float64)
+    allocations = _largest_remainder(cell_populations, n_agents)
+    district_parts, age_parts, gender_parts, weight_parts = [], [], [], []
+    for row, count in zip(strata, allocations):
+        district_idx, age_group, gender, population_count = row
+        if count <= 0:
+            continue
+        district_parts.append(np.full(int(count), district_idx, dtype=np.int16))
+        age_parts.append(np.repeat(age_group, int(count)))
+        gender_parts.append(np.repeat(gender, int(count)))
+        weight_parts.append(np.full(int(count), population_count / int(count)))
+
+    district = np.concatenate(district_parts)
+    age = np.concatenate(age_parts)
+    gender = np.concatenate(gender_parts)
+    agent_weight = np.concatenate(weight_parts)
     permutation = rng.permutation(n_agents)
-    age, gender, district = age[permutation], gender[permutation], district[permutation]
+    district, age, gender = district[permutation], age[permutation], gender[permutation]
+    agent_weight = agent_weight[permutation]
 
-    # Schematic 4×3 district layout for a fast mobile-friendly dot matrix.
-    # These are visualization coordinates, not real GIS coordinates.
+    # Schematic 4×3 district layout; these are not real GIS coordinates.
     cols = np.asarray([0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3], dtype=float)
     rows = np.asarray([0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2], dtype=float)
     x = cols[district] + rng.uniform(0.08, 0.92, n_agents)
@@ -122,11 +159,10 @@ def generate_population(
         district=district,
         age_group=age,
         gender=gender,
-        weight=np.full(n_agents, OFFICIAL_ELECTORS / n_agents, dtype=np.float64),
+        weight=agent_weight,
         x=x,
         y=y,
     )
-
 
 def simulate(
     population: AgentPopulation,
