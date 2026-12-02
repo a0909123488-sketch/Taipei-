@@ -155,6 +155,9 @@ if run_button:
     if not candidate_a.strip() or not candidate_b.strip() or not candidate_c.strip():
         st.error("請填寫候選人標籤。")
         st.stop()
+    if len({candidate_a.strip(), candidate_b.strip(), candidate_c.strip()}) != 3:
+        st.error("三個候選人標籤必須不同。")
+        st.stop()
     if share_a + share_b > 100:
         st.error("候選人機率設定錯誤。")
         st.stop()
