@@ -7,6 +7,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from src.simulation import DISTRICTS, OFFICIAL_ELECTORS, generate_population, simulate, summarize
+from src.database import save_simulation
 
 st.set_page_config(
     page_title="台北市選舉 ABM 模擬平台",
@@ -169,13 +170,7 @@ if run_button:
         # Use the frame's cumulative voted count to reveal the corresponding shuffled voters.
         reveal_n = frame["voted_count"]
         visible = np.zeros(n_agents, dtype=bool)
-        # Reconstruct the first reveal_n participants from the model's fixed seeded event order.
-        # The result mask is deterministic; this display-only order is seeded separately.
-        if "display_order" not in st.session_state or st.session_state.get("display_seed") != int(seed):
-            display_rng = np.random.default_rng(int(seed) + 991)
-            st.session_state.display_order = display_rng.permutation(np.flatnonzero(result.voted))
-            st.session_state.display_seed = int(seed)
-        visible[st.session_state.display_order[:reveal_n]] = True
+        visible[result.event_order[:reveal_n]] = True
         map_slot.plotly_chart(dot_figure(population, visible, result.choice, f"代理人即時投票狀態｜第 {frame['step']} / {steps} 步"), use_container_width=True)
         render_charts(history, frame["district_turnout"])
         progress_slot.progress(frame["step"] / steps, text=f"模擬進度 {frame['step']} / {steps}")
@@ -183,6 +178,16 @@ if run_button:
         time.sleep(delay)
 
     summary = summarize(result)
+    try:
+        persisted_id = save_simulation(
+            result, int(seed),
+            {"turnout_rate": turnout, "candidate_labels": labels,
+             "candidate_shares": shares, "n_steps": steps}
+        )
+        if persisted_id:
+            st.caption(f"本次模擬已儲存至 PostgreSQL：{persisted_id}")
+    except Exception as exc:
+        st.warning(f"模擬已完成，但資料庫儲存失敗：{exc}")
     st.success("模擬完成")
     c1, c2, c3 = st.columns(3)
     c1.metric("加權投票率", f"{summary['turnout']:.2%}")
