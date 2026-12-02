@@ -8,7 +8,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from src.database import save_simulation
+from src.database import load_historical_results, save_simulation
 from src.simulation import DISTRICTS, OFFICIAL_ELECTORS, generate_population, simulate, summarize
 
 st.set_page_config(
@@ -269,3 +269,48 @@ if st.session_state.run_history:
     if st.button("清除本次瀏覽器工作階段的比較紀錄"):
         st.session_state.run_history = []
         st.rerun()
+
+
+with st.expander("歷史選舉資料庫與結果比較"):
+    try:
+        historical = load_historical_results()
+        if historical.empty:
+            st.info(
+                "目前尚未匯入歷史選舉結果，或尚未設定 DATABASE_URL。"
+                "請先依 README 的歷史資料匯入流程匯入中選會彙總資料。"
+            )
+        else:
+            election_options = (
+                historical[["election_year", "election_type"]]
+                .drop_duplicates()
+                .sort_values(["election_year", "election_type"])
+            )
+            selected = st.selectbox(
+                "選擇歷史選舉",
+                election_options.to_records(index=False),
+                format_func=lambda x: f"{x[0]}｜{x[1]}",
+            )
+            selected_history = historical[
+                (historical["election_year"] == selected[0])
+                & (historical["election_type"] == selected[1])
+            ]
+            st.dataframe(selected_history, use_container_width=True, hide_index=True)
+            by_candidate = (
+                selected_history.groupby("candidate_name", as_index=False)["votes"]
+                .sum()
+                .sort_values("votes", ascending=False)
+            )
+            historical_fig = go.Figure(go.Bar(
+                x=by_candidate["candidate_name"],
+                y=by_candidate["votes"],
+                marker_color="#64748b",
+            ))
+            historical_fig.update_layout(
+                title="歷史選舉候選人得票（匯入資料）",
+                yaxis_title="票數",
+                height=340,
+                margin={"l": 10, "r": 10, "t": 45, "b": 70},
+            )
+            st.plotly_chart(historical_fig, use_container_width=True)
+    except Exception as exc:
+        st.warning(f"讀取歷史選舉資料失敗：{exc}")
