@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 from uuid import uuid4
 
 import numpy as np
+import pandas as pd
 import psycopg
 from psycopg.types.json import Jsonb
 
@@ -71,3 +72,26 @@ def save_simulation(result: SimulationResult, seed: int, parameters: dict) -> st
                 rows,
             )
     return run_id
+
+
+def load_historical_results() -> pd.DataFrame:
+    """Load normalized district-level historical results from PostgreSQL."""
+    dsn = os.getenv("DATABASE_URL")
+    if not dsn:
+        return pd.DataFrame()
+    query = """
+        SELECT e.election_year, e.election_type, d.district_name,
+               c.candidate_name, c.party_name, r.votes, r.valid_votes,
+               r.invalid_votes, r.turnout_rate
+        FROM election_results AS r
+        JOIN elections AS e ON e.election_id = r.election_id
+        JOIN districts AS d ON d.district_id = r.district_id
+        JOIN candidates AS c ON c.candidate_id = r.candidate_id
+        ORDER BY e.election_year, e.election_type, d.district_id, r.votes DESC
+    """
+    with psycopg.connect(dsn) as conn:
+        with conn.cursor() as cur:
+            cur.execute(query)
+            rows = cur.fetchall()
+            columns = [item.name for item in cur.description]
+    return pd.DataFrame(rows, columns=columns)
