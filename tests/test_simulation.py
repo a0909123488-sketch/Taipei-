@@ -1,7 +1,14 @@
 import numpy as np
 import pytest
 
-from src.simulation import OFFICIAL_ELECTORS, generate_population, simulate, summarize
+from src.simulation import (
+    DISTRICTS,
+    DISTRICT_GENDER,
+    OFFICIAL_ELECTORS,
+    generate_population,
+    simulate,
+    summarize,
+)
 
 
 def test_population_size_and_weighted_total():
@@ -27,7 +34,6 @@ def test_rejects_invalid_shares():
     with pytest.raises(ValueError):
         simulate(pop, 0.5, ["A", "B"], [0.8, 0.8])
 
-from src.simulation import DISTRICT_GENDER, DISTRICTS
 
 
 def test_official_district_margins_are_represented():
