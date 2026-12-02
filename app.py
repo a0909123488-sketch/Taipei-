@@ -31,6 +31,9 @@ div[data-testid="stMetric"] {background: rgba(128,128,128,.08); padding: 12px; b
 </style>
 """, unsafe_allow_html=True)
 
+if "run_history" not in st.session_state:
+    st.session_state.run_history = []
+
 st.title("🗳️ 台北市選舉代理人模擬平台")
 st.caption("Taipei Election Agent-Based Simulation · 研究情境工具")
 
@@ -199,6 +202,19 @@ if run_button:
     except Exception as exc:
         st.warning(f"模擬已完成，但資料庫儲存失敗：{exc}")
     st.success("模擬完成")
+    st.session_state.run_history.append({
+        "模擬次數": len(st.session_state.run_history) + 1,
+        "隨機種子": int(seed),
+        "代理人數": summary["agents"],
+        "假設投票率": turnout,
+        "實際模擬投票率": summary["turnout"],
+        "候選人 A": labels[0],
+        "A 加權得票": summary["candidate_votes"][labels[0]],
+        "候選人 B": labels[1],
+        "B 加權得票": summary["candidate_votes"][labels[1]],
+        "候選人 C": labels[2],
+        "C 加權得票": summary["candidate_votes"][labels[2]],
+    })
     c1, c2, c3 = st.columns(3)
     c1.metric("加權投票率", f"{summary['turnout']:.2%}")
     c2.metric("代表投票人數", f"{summary['voted_electors']:,.0f}")
@@ -243,3 +259,12 @@ with st.expander("資料來源與模型假設"):
     4. 點陣位置為 12 區示意格，不代表實際地理座標；正式 GIS 圖層待匯入官方行政區界線。
     5. 代理人權重使樣本加權總和對應 2,031,431 名選舉人。
     """)
+
+if st.session_state.run_history:
+    st.divider()
+    st.subheader("歷次情境比較")
+    history_df = pd.DataFrame(st.session_state.run_history)
+    st.dataframe(history_df, use_container_width=True, hide_index=True)
+    if st.button("清除本次瀏覽器工作階段的比較紀錄"):
+        st.session_state.run_history = []
+        st.rerun()
