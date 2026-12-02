@@ -19,7 +19,7 @@ def test_simulation_reproducible_and_probabilities():
     assert np.array_equal(a.voted, b.voted)
     assert np.array_equal(a.choice, b.choice)
     assert len(a.frames) == 10
-    assert summarize(a)["turnout"] == pytest.approx(a.voted.mean())
+    assert summarize(a)["turnout"] == pytest.approx(np.average(a.voted, weights=pop.weight))
 
 
 def test_rejects_invalid_shares():
