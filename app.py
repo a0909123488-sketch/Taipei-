@@ -63,8 +63,8 @@ st.markdown("### 全市人口基準")
 m1, m2, m3 = st.columns(3)
 m1.metric("2026 市長選舉人數", f"{OFFICIAL_ELECTORS:,}")
 m2.metric("代理人樣本", f"{n_agents:,}")
-m3.metric("單一代理人代表", f"{OFFICIAL_ELECTORS / n_agents:,.2f} 人")
-st.caption("選舉人總數與年齡、性別邊際分布採中選會 2026 年確定統計；目前 12 區分配尚未取得行政區 × 年齡 × 性別官方交叉表，故以等區權重作為暫時性展示假設。")
+m3.metric("平均代理人權重", f"{OFFICIAL_ELECTORS / n_agents:,.2f} 人")
+st.caption("選舉人總數、12 區男女選舉人數及全市年齡 × 性別分布採中選會官方統計；行政區 × 年齡 × 性別交叉格因無官方完整交叉表，按各區官方男女總數及全市同性交叉年齡比例估計。")
 
 if "population_cache" not in st.session_state or st.session_state.get("population_n") != n_agents or st.session_state.get("population_seed") != int(seed):
     with st.spinner("正在建立合成代理人…"):
@@ -228,7 +228,7 @@ with st.expander("資料來源與模型假設"):
 
     **目前模型假設**
     1. 20 萬代理人依全市官方年齡 × 性別邊際分布建立。
-    2. 由於目前未匯入「行政區 × 年齡 × 性別」選舉人交叉表，行政區先採等權重示意分配。
+    2. 由於目前未取得「行政區 × 年齡 × 性別」官方交叉表；行政區與性別邊際採官方數字，區內年齡分布按全市同性交叉年齡比例估計。
     3. 候選人選擇由使用者設定的全體機率獨立抽樣，不把歷史行政區得票率轉成個人政治傾向。
     4. 點陣位置為 12 區示意格，不代表實際地理座標；正式 GIS 圖層待匯入官方行政區界線。
     5. 代理人權重使樣本加權總和對應 2,031,431 名選舉人。
