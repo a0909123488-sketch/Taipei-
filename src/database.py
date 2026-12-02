@@ -5,7 +5,6 @@ import os
 from datetime import datetime, timezone
 from uuid import uuid4
 
-import numpy as np
 import pandas as pd
 import psycopg
 from psycopg.types.json import Jsonb
