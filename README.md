@@ -65,10 +65,11 @@ python scripts/init_database.py
 
 ## 歷史資料匯入
 
-請使用 `data/templates/historical_results_template.csv`，並以中選會選舉資料庫核對選舉類型、行政區、候選人與票數。不同年份及不同選舉類型不可直接視為同一組候選人支持度。匯入前可執行：
+請使用 `data/templates/historical_results_template.csv`，並以中選會選舉資料庫核對選舉類型、行政區、候選人與票數。不同年份及不同選舉類型不可直接視為同一組候選人支持度。完成 PostgreSQL 初始化後，先驗證再匯入：
 
 ```bash
 python scripts/validate_historical_results.py path/to/cec_results.csv
+python scripts/import_historical_results.py path/to/cec_results.csv
 ```
 
 ## 研究限制
