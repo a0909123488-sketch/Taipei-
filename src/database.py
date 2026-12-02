@@ -26,9 +26,6 @@ def save_simulation(result: SimulationResult, seed: int, parameters: dict) -> st
     run_id = str(uuid4())
     pop = result.population
     n_districts = len(DISTRICTS)
-    district_total = np.bincount(
-        pop.district, weights=pop.weight, minlength=n_districts
-    )
     with psycopg.connect(dsn) as conn:
         with conn.cursor() as cur:
             cur.execute(
