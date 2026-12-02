@@ -8,6 +8,7 @@ from uuid import uuid4
 
 import numpy as np
 import psycopg
+from psycopg.types.json import Jsonb
 
 from src.simulation import DISTRICTS, SimulationResult
 
@@ -37,7 +38,7 @@ def save_simulation(result: SimulationResult, seed: int, parameters: dict) -> st
                    VALUES (%s, %s, %s, %s, %s, 'completed', %s, %s, %s)""",
                 (
                     run_id, "mvp-0.1", int(seed), len(pop.agent_id),
-                    json.dumps(parameters, ensure_ascii=False),
+                    Jsonb(parameters),
                     datetime.now(timezone.utc), datetime.now(timezone.utc),
                     "Aggregate snapshots only; individual agent states were not persisted.",
                 ),
