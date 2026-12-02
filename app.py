@@ -2,19 +2,14 @@ from __future__ import annotations
 
 import os
 import time
+
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from src.simulation import DISTRICTS, OFFICIAL_ELECTORS, generate_population, simulate, summarize
 from src.database import save_simulation
-
-try:
-    if "DATABASE_URL" in st.secrets and not os.getenv("DATABASE_URL"):
-        os.environ["DATABASE_URL"] = str(st.secrets["DATABASE_URL"])
-except Exception:
-    pass
+from src.simulation import DISTRICTS, OFFICIAL_ELECTORS, generate_population, simulate, summarize
 
 st.set_page_config(
     page_title="台北市選舉 ABM 模擬平台",
@@ -22,6 +17,12 @@ st.set_page_config(
     layout="wide",
     initial_sidebar_state="expanded",
 )
+
+try:
+    if "DATABASE_URL" in st.secrets and not os.getenv("DATABASE_URL"):
+        os.environ["DATABASE_URL"] = str(st.secrets["DATABASE_URL"])
+except Exception:
+    pass
 
 st.markdown("""
 <style>
