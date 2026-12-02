@@ -238,7 +238,7 @@ if run_button:
         "candidate_b_votes": summary["candidate_votes"][labels[1]],
         "candidate_c": labels[2],
         "candidate_c_votes": summary["candidate_votes"][labels[2]],
-        "district_allocation": "equal-share illustrative assumption",
+        "district_allocation": "official district/sex margins; district-age-sex cells estimated",
     }])
     st.download_button("下載本次模擬 CSV", export.to_csv(index=False).encode("utf-8-sig"),
                        "taipei_abm_simulation.csv", "text/csv")
@@ -254,7 +254,7 @@ with st.expander("資料來源與模型假設"):
     - 台北市政府資料大平台：各行政區人口數按年齡分（居民人口資料，不等同選舉人數）。
 
     **目前模型假設**
-    1. 20 萬代理人依全市官方年齡 × 性別邊際分布建立。
+    1. 20 萬代理人依 12 區官方男女選舉人數及全市同性交叉年齡比例估計分層。
     2. 由於目前未取得「行政區 × 年齡 × 性別」官方交叉表；行政區與性別邊際採官方數字，區內年齡分布按全市同性交叉年齡比例估計。
     3. 候選人選擇由使用者設定的全體機率獨立抽樣，不把歷史行政區得票率轉成個人政治傾向。
     4. 點陣位置為 12 區示意格，不代表實際地理座標；正式 GIS 圖層待匯入官方行政區界線。
