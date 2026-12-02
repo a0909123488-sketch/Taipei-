@@ -1,0 +1,17 @@
+[project]
+name = "Taipei Election ABM"
+timezone = "Asia/Taipei"
+
+[population]
+default_sample_size = 200000
+random_seed = 42
+input_file = "data/raw/population_strata.csv"
+output_file = "data/processed/agents.csv"
+
+[database]
+# 建議透過 DATABASE_URL 環境變數提供連線字串，不要將密碼提交至 Git。
+schema_file = "database/schema.sql"
+
+[research]
+# 2026 市長選舉已結束；本模型定位為歷史回溯驗證與反事實情境研究。
+primary_election_year = 2026
