@@ -38,7 +38,7 @@ pip install -r requirements.txt
 streamlit run app.py
 ```
 
-預設使用 200,000 位代理人。初次測試手機效能時，可先選 10,000 或 50,000。
+預設使用 200,000 位代理人。初次測試手機效能時，可先選 10,000 或 50,000。官方人口檔案可用 `python scripts/validate_official_population.py` 檢查總數。
 
 ## 人口資料與權重
 
