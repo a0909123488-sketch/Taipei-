@@ -26,3 +26,14 @@ def test_rejects_invalid_shares():
     pop = generate_population(100, seed=1)
     with pytest.raises(ValueError):
         simulate(pop, 0.5, ["A", "B"], [0.8, 0.8])
+
+from src.simulation import DISTRICT_GENDER, DISTRICTS
+
+
+def test_official_district_margins_are_represented():
+    pop = generate_population(20_000, seed=88)
+    assert len(DISTRICT_GENDER) == len(DISTRICTS) == 12
+    for district_idx, (_, male, female) in enumerate(DISTRICT_GENDER):
+        observed = pop.weight[pop.district == district_idx].sum()
+        assert observed == pytest.approx(male + female, rel=1e-10)
+    assert pop.weight.sum() == pytest.approx(OFFICIAL_ELECTORS)
