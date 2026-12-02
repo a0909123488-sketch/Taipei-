@@ -3,8 +3,6 @@ from __future__ import annotations
 
 import argparse
 import os
-from pathlib import Path
-
 import pandas as pd
 import psycopg
 
@@ -105,7 +103,11 @@ def main() -> None:
                     )
                     candidate_id = cur.fetchone()[0]
 
-                    def optional_number(field: str):
+                    def optional_integer(field: str):
+                        value = row.get(field)
+                        return None if value is None or pd.isna(value) else int(value)
+
+                    def optional_rate(field: str):
                         value = row.get(field)
                         return None if value is None or pd.isna(value) else float(value)
 
@@ -122,8 +124,8 @@ def main() -> None:
                              source_id = EXCLUDED.source_id""",
                         (
                             election_id, district_id, candidate_id, int(row["votes"]),
-                            optional_number("valid_votes"), optional_number("invalid_votes"),
-                            optional_number("turnout_rate"), source_id,
+                            optional_integer("valid_votes"), optional_integer("invalid_votes"),
+                            optional_rate("turnout_rate"), source_id,
                         ),
                     )
     print(f"Imported {len(frame):,} candidate-district result rows.")
