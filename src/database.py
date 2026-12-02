@@ -1,7 +1,6 @@
 """Optional PostgreSQL persistence for simulation metadata and aggregate snapshots."""
 from __future__ import annotations
 
-import json
 import os
 from datetime import datetime, timezone
 from uuid import uuid4
